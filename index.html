@@ -799,15 +799,31 @@
 
   <script>
     // ---------- Game State Manager ----------
+    /**
+     * Game state and persistence for one bingo session. Has no DOM knowledge:
+     * every mutation goes through a method here and is saved to localStorage.
+     *
+     * Draw history is simply the order of `calledNumbers`, which is why undo is a `pop()`.
+     */
     class BingoGame {
       static STORAGE_KEY = 'bingoGame';
       static DEFAULT_MIN = 0;
       static DEFAULT_MAX = 90;
 
+      /**
+       * Creates a game, restoring the last saved state if there is one.
+       */
       constructor() {
         this.loadState();
       }
 
+      /**
+       * Loads saved state from localStorage into this instance.
+       * Falls back to the default 0–90 range when storage is empty, unreadable or
+       * corrupt (min/max must be finite numbers before the stored data is trusted).
+       *
+       * @returns {void}
+       */
       loadState() {
         let state = null;
         try {
@@ -829,6 +845,12 @@
         }
       }
 
+      /**
+       * Persists the current state to localStorage. Fails silently when storage is
+       * unavailable (e.g. private mode), so the game keeps working in memory.
+       *
+       * @returns {void}
+       */
       saveState() {
         try {
           localStorage.setItem(BingoGame.STORAGE_KEY, JSON.stringify({
@@ -842,18 +864,33 @@
         }
       }
 
+      /**
+       * @returns {number} How many numbers the current range holds (inclusive of both ends).
+       */
       getTotalNumbers() {
         return this.maxNumber - this.minNumber + 1;
       }
 
+      /**
+       * @returns {boolean} True once every number in the range has been called.
+       */
       isComplete() {
         return this.calledNumbers.length >= this.getTotalNumbers();
       }
 
+      /**
+       * @returns {?number} The most recently called number, or null if none has been called.
+       */
       getLastNumber() {
         return this.calledNumbers.length ? this.calledNumbers[this.calledNumbers.length - 1] : null;
       }
 
+      /**
+       * Draws a number uniformly at random from those not yet called, records it
+       * and saves state.
+       *
+       * @returns {?number} The drawn number, or null when the range is exhausted.
+       */
       getNextNumber() {
         const called = new Set(this.calledNumbers);
         const available = [];
@@ -868,6 +905,11 @@
         return selected;
       }
 
+      /**
+       * Takes back the most recent draw and saves state.
+       *
+       * @returns {?number} The number that was removed, or null if nothing had been called.
+       */
       undoLast() {
         if (this.calledNumbers.length === 0) return null;
         const removed = this.calledNumbers.pop();
@@ -875,6 +917,14 @@
         return removed;
       }
 
+      /**
+       * Sets a new range and clears all called numbers. The click handler repeats
+       * these checks to show user-facing messages; keep the two in sync.
+       *
+       * @param {number} min Lowest number, a non-negative integer.
+       * @param {number} max Highest number, an integer greater than `min`.
+       * @returns {boolean} True if the range was valid and applied, false otherwise.
+       */
       updateRange(min, max) {
         if (!Number.isInteger(min) || !Number.isInteger(max)) return false;
         if (min < 0 || max < 0) return false;
@@ -886,11 +936,22 @@
         return true;
       }
 
+      /**
+       * Turns spoken announcements on or off and saves the preference.
+       *
+       * @param {boolean} enabled Whether each draw should be read aloud.
+       * @returns {void}
+       */
       setVoice(enabled) {
         this.voiceEnabled = enabled;
         this.saveState();
       }
 
+      /**
+       * Clears all called numbers, keeping the current range and voice setting.
+       *
+       * @returns {void}
+       */
       resetGame() {
         this.calledNumbers = [];
         this.saveState();
@@ -924,6 +985,14 @@
     let rolling = false;
 
     // ---------- Voice announcements ----------
+    /**
+     * Reads a number (or short message) aloud with the Web Speech API, when voice
+     * is enabled and the browser supports it. Cancels any speech still queued so
+     * rapid draws don't pile up.
+     *
+     * @param {number|string} number What to say.
+     * @returns {void}
+     */
     function announce(number) {
       if (!game.voiceEnabled || !('speechSynthesis' in window)) return;
       try {
@@ -936,6 +1005,12 @@
     }
 
     // ---------- Rendering ----------
+    /**
+     * Rebuilds every board cell from game state, marking called numbers and the
+     * latest draw. Built in a DocumentFragment so the board updates in one reflow.
+     *
+     * @returns {void}
+     */
     function renderBoard() {
       const called = new Set(game.calledNumbers);
       const last = game.getLastNumber();
@@ -952,6 +1027,12 @@
       el.board.appendChild(frag);
     }
 
+    /**
+     * Renders the full call history into the recent strip, oldest first.
+     * Leaves the strip empty before the first draw.
+     *
+     * @returns {void}
+     */
     function renderRecent() {
       const recent = [...game.calledNumbers]; // full history, newest last
       el.recentStrip.innerHTML = '';
@@ -973,6 +1054,13 @@
       el.recentStrip.appendChild(balls);
     }
 
+    /**
+     * Single re-render entry point: syncs range, counts, button states, the recent
+     * strip and the board from game state. Call this after any state change instead
+     * of updating the DOM piecemeal.
+     *
+     * @returns {void}
+     */
     function updateDisplay() {
       el.rangeDisplay.textContent = `${game.minNumber}–${game.maxNumber}`;
       el.minInput.value = game.minNumber;
@@ -986,6 +1074,13 @@
       renderBoard();
     }
 
+    /**
+     * Shows a value in the large current-number display.
+     *
+     * @param {number|string} value The number to show, or '–' when there is none.
+     * @param {boolean} animate Whether to replay the pop animation.
+     * @returns {void}
+     */
     function showCurrent(value, animate) {
       el.currentNumber.textContent = value;
       if (animate) {
@@ -996,6 +1091,12 @@
     }
 
     // ---------- Confetti celebration ----------
+    /**
+     * Drops a burst of confetti when the last number in the range is called.
+     * Each piece removes itself once its animation has finished.
+     *
+     * @returns {void}
+     */
     function celebrate() {
       const colors = ['#a78bfa', '#6366f1', '#34d399', '#fb7185', '#fbbf24', '#38bdf8'];
       for (let i = 0; i < 90; i++) {
@@ -1011,6 +1112,13 @@
     }
 
     // ---------- Actions ----------
+    /**
+     * Final step of a draw: shows and announces the number, re-renders, and
+     * celebrates if that was the last one.
+     *
+     * @param {number} number The number that was drawn.
+     * @returns {void}
+     */
     function settleOn(number) {
       showCurrent(number, true);
       announce(number);
@@ -1018,7 +1126,14 @@
       if (game.isComplete()) celebrate();
     }
 
-    // Animated "roll" that flashes random numbers before landing on the result.
+    /**
+     * Animated "roll" that flashes random numbers for ~650ms before landing on the
+     * result. Sets the `rolling` flag so buttons and shortcuts are ignored mid-roll.
+     * Skipped entirely when the user prefers reduced motion.
+     *
+     * @param {number} number The number already drawn, revealed when the roll ends.
+     * @returns {void}
+     */
     function rollTo(number) {
       if (prefersReducedMotion) {
         settleOn(number);
@@ -1046,6 +1161,12 @@
       requestAnimationFrame(frame);
     }
 
+    /**
+     * Draws the next number and starts the reveal. Does nothing mid-roll or once
+     * the game is complete.
+     *
+     * @returns {void}
+     */
     function drawNext() {
       if (rolling || game.isComplete()) return;
       const number = game.getNextNumber();
@@ -1056,6 +1177,11 @@
       rollTo(number);
     }
 
+    /**
+     * Takes back the last draw and shows the previous number. Ignored mid-roll.
+     *
+     * @returns {void}
+     */
     function undo() {
       if (rolling) return;
       const removed = game.undoLast();
@@ -1066,6 +1192,13 @@
     }
 
     // ---------- Theme ----------
+    /**
+     * Applies a theme via `data-theme` on <html>, updates the toggle icon and
+     * remembers the choice in localStorage (`bingoTheme`).
+     *
+     * @param {'dark'|'light'} theme The theme to apply.
+     * @returns {void}
+     */
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       el.themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
