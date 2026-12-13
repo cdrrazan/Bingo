@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Node (only used for optional tooling such as `npx serve`)
+node_modules/
+
+# Local environment and Claude overrides
+.env
+.env.*
+CLAUDE.local.md

@@ -16,6 +16,10 @@ Draw random numbers from a configurable range, track them on a live board, and n
 ![Dependencies](https://img.shields.io/badge/dependencies-0-success?style=flat-square)
 ![Offline](https://img.shields.io/badge/works-offline-blue?style=flat-square)
 ![Storage](https://img.shields.io/badge/state-localStorage-orange?style=flat-square)
+[![CI](https://github.com/cdrrazan/Bingo/actions/workflows/ci.yml/badge.svg)](https://github.com/cdrrazan/Bingo/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+
+**[▶ Play it live](https://bingo-dsl.pages.dev)**
 
 </div>
 
@@ -56,7 +60,7 @@ Draw random numbers from a configurable range, track them on a live board, and n
 
 ## 🚀 Getting Started
 
-No installation. Pick one:
+Play it at **<https://bingo-dsl.pages.dev>**, or run your own copy. No installation. Pick one:
 
 ```bash
 # Option A — just open it
@@ -136,11 +140,45 @@ flowchart TD
 
 ## 🛠️ Tech
 
-Vanilla **HTML · CSS · JavaScript** in a single self-contained file. No build, no lint, no test tooling, no libraries, no network requests. Theming is pure CSS custom properties.
+Vanilla **HTML · CSS · JavaScript** in a single self-contained file. No build, no libraries, no network requests beyond the Google Fonts stylesheet. Theming is pure CSS custom properties.
+
+The only tooling is a zero-dependency syntax check that CI runs on every push and pull request:
+
+```bash
+node scripts/check.mjs   # Node 22 (see .nvmrc); parses the inline <script>, never runs it
+```
+
+## 📁 Project Structure
+
+```
+.
+├── index.html            # the whole app: markup, styles and script
+├── scripts/
+│   └── check.mjs         # syntax check for the inline script (used by CI)
+├── .github/
+│   ├── workflows/ci.yml  # runs the syntax check
+│   ├── dependabot.yml    # weekly GitHub Actions updates
+│   └── ISSUE_TEMPLATE/   # bug and feature issue forms
+├── CHANGELOG.md
+├── CONTRIBUTING.md
+└── LICENSE
+```
 
 ## 🌐 Browser Support
 
 Works in all modern browsers (Chrome, Firefox, Safari, Edge). Voice announcements require Web Speech API support; everything else works everywhere.
+
+## 🤝 Contributing
+
+Bug reports, ideas and pull requests are welcome. Read the [contributing guide](CONTRIBUTING.md) first: the main rule is that everything stays in one dependency-free `index.html`. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md), and report security issues privately as described in [SECURITY.md](SECURITY.md).
+
+## 📄 License
+
+[MIT](LICENSE) © 2026 Rajan Bhattarai
+
+## 👤 Author
+
+**Rajan Bhattarai** · [@cdrrazan](https://github.com/cdrrazan) · [cdrrazan.com](https://cdrrazan.com)
 
 <div align="center">
 <br>
